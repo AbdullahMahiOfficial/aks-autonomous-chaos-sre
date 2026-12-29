@@ -8,114 +8,737 @@ metadata:
 data:
   chaos-sre-overview.json: |
     {
-      "uid": "chaos-sre-overview",
-      "title": "Autonomous Chaos-SRE Overview",
-      "tags": ["chaos-sre", "aks", "observability"],
-      "timezone": "browser",
-      "schemaVersion": 39,
-      "version": 1,
-      "refresh": "10s",
-      "time": { "from": "now-1h", "to": "now" },
-      "panels": [
-        {
-          "id": 1,
-          "title": "Sandbox Ready Pods (chaos-sandbox)",
-          "type": "stat",
-          "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(kube_pod_status_ready{namespace=\"chaos-sandbox\",condition=\"true\"})",
-              "legendFormat": "Ready Pods"
-            }
-          ],
-          "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 4 }, { "color": "green", "value": 6 }] } } }
-        },
-        {
-          "id": 2,
-          "title": "Platform Ready Pods (chaos-platform)",
-          "type": "stat",
-          "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(kube_pod_status_ready{namespace=\"chaos-platform\",condition=\"true\"})",
-              "legendFormat": "Ready Pods"
-            }
-          ],
-          "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } } }
-        },
-        {
-          "id": 3,
-          "title": "Total Pod Restarts (chaos-sandbox)",
-          "type": "stat",
-          "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"chaos-sandbox\"}) or vector(0)",
-              "legendFormat": "Restarts"
-            }
-          ],
-          "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 5 }] } } }
-        },
-        {
-          "id": 4,
-          "title": "Active Scrape Targets UP (chaos namespaces)",
-          "type": "stat",
-          "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(up{namespace=~\"chaos-sandbox|chaos-platform\"})",
-              "legendFormat": "Targets UP"
-            }
-          ],
-          "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 4 }] } } }
-        },
-        {
-          "id": 5,
-          "title": "Microservice CPU Usage (cores)",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
-          "targets": [
-            {
-              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"chaos-sandbox|chaos-platform\",container!=\"\"}[1m]))",
-              "legendFormat": "{{pod}}"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "title": "Microservice Memory Working Set (MB)",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
-          "targets": [
-            {
-              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=~\"chaos-sandbox|chaos-platform\",container!=\"\"}) / 1024 / 1024",
-              "legendFormat": "{{pod}}"
-            }
-          ]
-        },
-        {
-          "id": 7,
-          "title": "Sandbox Network Receive (Bytes/s)",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
-          "targets": [
-            {
-              "expr": "sum by (pod) (rate(container_network_receive_bytes_total{namespace=\"chaos-sandbox\"}[1m]))",
-              "legendFormat": "{{pod}}"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "title": "Sandbox Network Transmit (Bytes/s)",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
-          "targets": [
-            {
-              "expr": "sum by (pod) (rate(container_network_transmit_bytes_total{namespace=\"chaos-sandbox\"}[1m]))",
-              "legendFormat": "{{pod}}"
-            }
-          ]
-        }
-      ]
+        "schemaVersion":  39,
+        "version":  3,
+        "panels":  [
+                       {
+                           "id":  100,
+                           "gridPos":  {
+                                           "y":  0,
+                                           "w":  24,
+                                           "x":  0,
+                                           "h":  1
+                                       },
+                           "collapsed":  false,
+                           "type":  "row",
+                           "title":  "Live Chaos-SRE Telemetry",
+                           "panels":  [
+    
+                                      ]
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "green"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  1,
+                                                                                                     "color":  "red"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               },
+                                                                "mappings":  [
+                                                                                 {
+                                                                                     "options":  {
+                                                                                                     "1":  {
+                                                                                                               "text":  "ACTIVE",
+                                                                                                               "color":  "red"
+                                                                                                           },
+                                                                                                     "0":  {
+                                                                                                               "text":  "IDLE",
+                                                                                                               "color":  "green"
+                                                                                                           }
+                                                                                                 },
+                                                                                     "type":  "value"
+                                                                                 }
+                                                                             ]
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "id":  1,
+                           "gridPos":  {
+                                           "y":  1,
+                                           "w":  6,
+                                           "x":  0,
+                                           "h":  4
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "title":  "Active Incident",
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Status",
+                                               "expr":  "sre_controller_active_incident",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "colorMode":  "background",
+                                           "graphMode":  "none",
+                                           "reduceOptions":  {
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ]
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "decimals":  1,
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "green"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  5,
+                                                                                                     "color":  "orange"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  20,
+                                                                                                     "color":  "red"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               },
+                                                                "unit":  "percent"
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "id":  2,
+                           "gridPos":  {
+                                           "y":  1,
+                                           "w":  6,
+                                           "x":  6,
+                                           "h":  4
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "title":  "Probe Error Rate (%)",
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Error %",
+                                               "expr":  "sre_probe_error_rate_percent",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ]
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "decimals":  1,
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "green"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  250,
+                                                                                                     "color":  "orange"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  700,
+                                                                                                     "color":  "red"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               },
+                                                                "unit":  "ms"
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "id":  3,
+                           "gridPos":  {
+                                           "y":  1,
+                                           "w":  6,
+                                           "x":  12,
+                                           "h":  4
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "title":  "Probe Avg Latency (ms)",
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Avg ms",
+                                               "expr":  "sre_probe_avg_latency_ms",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "colorMode":  "value",
+                                           "graphMode":  "area",
+                                           "reduceOptions":  {
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ]
+                                                             }
+                                       }
+                       },
+                       {
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "decimals":  0,
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "blue"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               }
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "id":  4,
+                           "gridPos":  {
+                                           "y":  1,
+                                           "w":  6,
+                                           "x":  18,
+                                           "h":  4
+                                       },
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "title":  "Total Chaos Incidents",
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Incidents",
+                                               "expr":  "sum(sre_controller_incidents_total) or vector(0)",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "type":  "stat",
+                           "options":  {
+                                           "colorMode":  "value",
+                                           "graphMode":  "none",
+                                           "reduceOptions":  {
+                                                                 "calcs":  [
+                                                                               "lastNotNull"
+                                                                           ]
+                                                             }
+                                       }
+                       },
+                       {
+                           "id":  5,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "custom":  {
+                                                                               "lineWidth":  2,
+                                                                               "drawStyle":  "line",
+                                                                               "fillOpacity":  15
+                                                                           },
+                                                                "unit":  "ms"
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  5,
+                                           "w":  12,
+                                           "x":  0,
+                                           "h":  7
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Avg Checkout Latency",
+                                               "expr":  "sre_probe_avg_latency_ms",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "timeseries",
+                           "title":  "Synthetic Probe Avg Latency Over Time (ms)"
+                       },
+                       {
+                           "id":  6,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "custom":  {
+                                                                               "lineWidth":  2,
+                                                                               "drawStyle":  "line",
+                                                                               "fillOpacity":  18
+                                                                           },
+                                                                "color":  {
+                                                                              "fixedColor":  "red",
+                                                                              "mode":  "fixed"
+                                                                          },
+                                                                "min":  0,
+                                                                "unit":  "percent",
+                                                                "max":  100
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  5,
+                                           "w":  12,
+                                           "x":  12,
+                                           "h":  7
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "HTTP Error Rate %",
+                                               "expr":  "sre_probe_error_rate_percent",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "timeseries",
+                           "title":  "Synthetic Probe Error Rate Over Time (%)"
+                       },
+                       {
+                           "id":  101,
+                           "gridPos":  {
+                                           "y":  12,
+                                           "w":  24,
+                                           "x":  0,
+                                           "h":  1
+                                       },
+                           "collapsed":  false,
+                           "type":  "row",
+                           "title":  "Kubernetes Health \u0026 Scrape Status",
+                           "panels":  [
+    
+                                      ]
+                       },
+                       {
+                           "id":  7,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "red"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  4,
+                                                                                                     "color":  "orange"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  6,
+                                                                                                     "color":  "green"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               }
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  6,
+                                           "x":  0,
+                                           "h":  4
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Ready",
+                                               "expr":  "sum(kube_pod_status_ready{namespace=\"chaos-sandbox\",condition=\"true\"})",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "stat",
+                           "title":  "Sandbox Ready Pods (chaos-sandbox)"
+                       },
+                       {
+                           "id":  8,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "red"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  1,
+                                                                                                     "color":  "green"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               }
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  6,
+                                           "x":  6,
+                                           "h":  4
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Ready",
+                                               "expr":  "sum(kube_pod_status_ready{namespace=\"chaos-platform\",condition=\"true\"})",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "stat",
+                           "title":  "Platform Ready Pods (chaos-platform)"
+                       },
+                       {
+                           "id":  9,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "green"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  1,
+                                                                                                     "color":  "orange"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  5,
+                                                                                                     "color":  "red"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               }
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  6,
+                                           "x":  12,
+                                           "h":  4
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "Restarts",
+                                               "expr":  "sum(kube_pod_container_status_restarts_total{namespace=\"chaos-sandbox\"}) or vector(0)",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "stat",
+                           "title":  "Total Pod Restarts (chaos-sandbox)"
+                       },
+                       {
+                           "id":  10,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "thresholds":  {
+                                                                                   "steps":  [
+                                                                                                 {
+                                                                                                     "value":  null,
+                                                                                                     "color":  "red"
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "value":  4,
+                                                                                                     "color":  "green"
+                                                                                                 }
+                                                                                             ],
+                                                                                   "mode":  "absolute"
+                                                                               }
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  13,
+                                           "w":  6,
+                                           "x":  18,
+                                           "h":  4
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "UP",
+                                               "expr":  "sum(up{namespace=~\"chaos-sandbox|chaos-platform\"})",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "stat",
+                           "title":  "Active Scrape Targets UP"
+                       },
+                       {
+                           "id":  102,
+                           "gridPos":  {
+                                           "y":  17,
+                                           "w":  24,
+                                           "x":  0,
+                                           "h":  1
+                                       },
+                           "collapsed":  false,
+                           "type":  "row",
+                           "title":  "Microservice Compute \u0026 Network",
+                           "panels":  [
+    
+                                      ]
+                       },
+                       {
+                           "id":  11,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "custom":  {
+                                                                               "drawStyle":  "line",
+                                                                               "fillOpacity":  10
+                                                                           }
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  18,
+                                           "w":  12,
+                                           "x":  0,
+                                           "h":  8
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "{{pod}}",
+                                               "expr":  "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"chaos-sandbox|chaos-platform\",container!=\"\"}[1m]))",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "timeseries",
+                           "title":  "Microservice CPU Usage (cores)"
+                       },
+                       {
+                           "id":  12,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "custom":  {
+                                                                               "drawStyle":  "line",
+                                                                               "fillOpacity":  10
+                                                                           },
+                                                                "unit":  "decmbytes"
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  18,
+                                           "w":  12,
+                                           "x":  12,
+                                           "h":  8
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "{{pod}}",
+                                               "expr":  "sum by (pod) (container_memory_working_set_bytes{namespace=~\"chaos-sandbox|chaos-platform\",container!=\"\"}) / 1024 / 1024",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "timeseries",
+                           "title":  "Microservice Memory Working Set (MB)"
+                       },
+                       {
+                           "id":  13,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "custom":  {
+                                                                               "drawStyle":  "line",
+                                                                               "fillOpacity":  10
+                                                                           },
+                                                                "unit":  "Bps"
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  26,
+                                           "w":  12,
+                                           "x":  0,
+                                           "h":  8
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "{{pod}}",
+                                               "expr":  "sum by (pod) (rate(container_network_receive_bytes_total{namespace=\"chaos-sandbox\"}[1m]))",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "timeseries",
+                           "title":  "Sandbox Network Receive (Bytes/s)"
+                       },
+                       {
+                           "id":  14,
+                           "fieldConfig":  {
+                                               "defaults":  {
+                                                                "custom":  {
+                                                                               "drawStyle":  "line",
+                                                                               "fillOpacity":  10
+                                                                           },
+                                                                "unit":  "Bps"
+                                                            },
+                                               "overrides":  [
+    
+                                                             ]
+                                           },
+                           "gridPos":  {
+                                           "y":  26,
+                                           "w":  12,
+                                           "x":  12,
+                                           "h":  8
+                                       },
+                           "targets":  [
+                                           {
+                                               "datasource":  {
+                                                                  "type":  "prometheus",
+                                                                  "uid":  "prometheus"
+                                                              },
+                                               "legendFormat":  "{{pod}}",
+                                               "expr":  "sum by (pod) (rate(container_network_transmit_bytes_total{namespace=\"chaos-sandbox\"}[1m]))",
+                                               "refId":  "A"
+                                           }
+                                       ],
+                           "datasource":  {
+                                              "type":  "prometheus",
+                                              "uid":  "prometheus"
+                                          },
+                           "type":  "timeseries",
+                           "title":  "Sandbox Network Transmit (Bytes/s)"
+                       }
+                   ],
+        "tags":  [
+                     "chaos-sre",
+                     "aks",
+                     "observability"
+                 ],
+        "time":  {
+                     "to":  "now",
+                     "from":  "now-1h"
+                 },
+        "timezone":  "browser",
+        "refresh":  "10s",
+        "title":  "Autonomous Chaos-SRE Overview",
+        "uid":  "chaos-sre-overview"
     }
