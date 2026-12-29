@@ -1,0 +1,132 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chaos-benchmarks-pvc
+  namespace: chaos-platform
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: managed-csi
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaos-controller
+  namespace: chaos-platform
+  labels:
+    app: chaos-controller
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: chaos-controller
+  template:
+    metadata:
+      labels:
+        app: chaos-controller
+    spec:
+      serviceAccountName: chaos-controller-sa
+      nodeSelector:
+        workload-tier: platform
+      tolerations:
+        - key: "workload-tier"
+          operator: "Equal"
+          value: "platform"
+          effect: "NoSchedule"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: chaos-controller
+          image: ${ACR_LOGIN_SERVER}/chaos-controller:v1.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: TARGET_NAMESPACE
+              value: "chaos-sandbox"
+            - name: BENCHMARK_DB_PATH
+              value: "/data/benchmarks.db"
+            - name: ALLOW_PUBLIC_CHAOS
+              value: "true"
+            - name: PUBLIC_COOLDOWN_SECONDS
+              value: "10"
+            - name: CHAOS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-controller-secret
+                  key: CHAOS_TOKEN
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-controller-secret
+                  key: ADMIN_TOKEN
+            - name: AZURE_OPENAI_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: azure-openai-secret
+                  key: AZURE_OPENAI_ENDPOINT
+                  optional: true
+            - name: AZURE_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: azure-openai-secret
+                  key: AZURE_OPENAI_API_KEY
+                  optional: true
+            - name: AZURE_OPENAI_DEPLOYMENT
+              valueFrom:
+                secretKeyRef:
+                  name: azure-openai-secret
+                  key: AZURE_OPENAI_DEPLOYMENT
+                  optional: true
+          volumeMounts:
+            - name: benchmark-storage
+              mountPath: /data
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 3
+      volumes:
+        - name: benchmark-storage
+          persistentVolumeClaim:
+            claimName: chaos-benchmarks-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaos-controller
+  namespace: chaos-platform
+  labels:
+    app: chaos-controller
+spec:
+  selector:
+    app: chaos-controller
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

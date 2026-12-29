@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autonomous Chaos-SRE Command Center</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --panel-alt: #131e36;
+      --border: #233252;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #0f1f3d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .title h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      font-size: 0.75rem; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    }
+    .badge.live { border-color: rgba(34,197,94,.45); color: #86efac; background: rgba(34,197,94,.12); }
+    .badge.busy { border-color: rgba(245,158,11,.5); color: #fde68a; background: rgba(245,158,11,.14); }
+    .badge.accent { border-color: rgba(56,189,248,.4); color: #7dd3fc; background: rgba(56,189,248,.1); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-weight: 600; cursor: pointer; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .card {
+      background: rgba(15,23,42,0.92); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+    }
+    .card h2 {
+      font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .kpi-val { font-size: 1.7rem; font-weight: 700; margin-top: 2px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .topology { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .node {
+      flex: 1; min-width: 140px; background: var(--panel-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; position: relative;
+    }
+    .node.healthy { border-color: rgba(34,197,94,.45); }
+    .node.degraded { border-color: rgba(245,158,11,.6); }
+    .node.failing { border-color: rgba(239,68,68,.75); box-shadow: 0 0 16px rgba(239,68,68,.25); }
+    .node-title { font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+    .node-meta { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+    .arrow { color: var(--accent); font-weight: 700; font-size: 1.2rem; user-select: none; }
+
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    label { font-size: 0.76rem; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+    select, button {
+      width: 100%; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-alt); color: var(--text); padding: 9px 10px; font-size: 0.86rem;
+    }
+    .btn-row { display: flex; gap: 10px; }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #b91c1c); border-color: #ef4444;
+      font-weight: 700; cursor: pointer; color: #fff;
+    }
+    .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-warn {
+      background: linear-gradient(135deg, #d97706, #b45309); border-color: #f59e0b;
+      font-weight: 700; cursor: pointer; color: #fff;
+    }
+    .btn-secondary {
+      background: var(--panel-alt); border-color: var(--accent); color: #7dd3fc;
+      font-weight: 600; cursor: pointer; width: auto; padding: 7px 14px; text-decoration: none; display: inline-block; font-size: 0.82rem; border-radius: 8px; border-width: 1px; border-style: solid;
+    }
+    .notice { margin-top: 10px; font-size: 0.82rem; min-height: 20px; color: #fde68a; }
+
+    canvas { width: 100%; height: 155px; display: block; background: #0a1224; border-radius: 8px; border: 1px solid var(--border); }
+
+    .timeline { list-style: none; max-height: 260px; overflow-y: auto; }
+    .timeline li {
+      padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--panel-alt);
+      margin-bottom: 8px; border-radius: 0 8px 8px 0; font-size: 0.82rem;
+    }
+    .timeline li.fault_injected { border-left-color: var(--err); }
+    .timeline li.anomaly_detected { border-left-color: var(--warn); }
+    .timeline li.remediated, .timeline li.postmortem_ready { border-left-color: var(--ok); }
+    .tl-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.78rem; margin-bottom: 2px; }
+    .pm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.84rem; }
+    .pm-box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .pm-box strong { display: block; font-size: 0.73rem; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+      background: rgba(56,189,248,.14); color: #7dd3fc;
+    }
+    .pill.ok { background: rgba(34,197,94,.16); color: #86efac; }
+    .pill.err { background: rgba(239,68,68,.16); color: #fca5a5; }
+    .pill.warn { background: rgba(245,158,11,.16); color: #fde68a; }
+    .table-wrap { overflow-x: auto; }
+
+    @media (max-width: 960px) {
+      .grid-kpi { grid-template-columns: repeat(2, 1fr); }
+      .grid-main, .grid-2, .controls, .pm-grid { grid-template-columns: 1fr; }
+      .arrow { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1>Autonomous Chaos-SRE Command Center</h1>
+        <p>Live 3-Tier Microservice Fault Injection, Span Localization &amp; Self-Healing Benchmarks on Azure AKS</p>
+      </div>
+      <div class="badges">
+        <span id="statusBadge" class="badge live">SYSTEM HEALTHY</span>
+        <span id="k8sBadge" class="badge accent">K8S: CHECKING</span>
+        <span id="llmBadge" class="badge">RCA: DETERMINISTIC</span>
+        <a class="badge accent" href="/docs" target="_blank" style="text-decoration:none;">Swagger /docs</a>
+        <a class="badge" href="/metrics" target="_blank" style="text-decoration:none;">/metrics</a>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('live', this)">Live Chaos Sandbox</button>
+      <button class="tab-btn" onclick="switchTab('benchmarks', this)">Research &amp; Benchmarks</button>
+    </div>
+
+    <div id="tab-live" class="tab-panel active">
+      <div class="grid-kpi">
+        <div class="card">
+          <h2>Probe Error Rate</h2>
+          <div class="kpi-val" id="kpiErr">0.0%</div>
+          <div class="kpi-sub">Rolling last 15 synthetic checks</div>
+        </div>
+        <div class="card">
+          <h2>Avg Checkout Latency</h2>
+          <div class="kpi-val" id="kpiLat">-- ms</div>
+          <div class="kpi-sub">End-to-end 3-tier trace</div>
+        </div>
+        <div class="card">
+          <h2>Completed Experiments</h2>
+          <div class="kpi-val" id="kpiRuns">0</div>
+          <div class="kpi-sub">Persisted in Azure managed-csi SQLite</div>
+        </div>
+        <div class="card">
+          <h2>Mean Auto-Recovery</h2>
+          <div class="kpi-val" id="kpiMttr">-- s</div>
+          <div class="kpi-sub" id="kpiAcc">Localization accuracy: --</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2>
+          <span>Live 3-Tier Distributed Topology (Isolated Namespace: <span id="nsName">chaos-sandbox</span>)</span>
+          <span style="font-size:0.75rem;color:var(--accent);" id="lastTrace">Trace: --</span>
+        </h2>
+        <div class="topology">
+          <div class="node healthy" id="node-api-gateway">
+            <div class="node-title"><span class="dot" id="dot-api-gateway"></span> api-gateway</div>
+            <div class="node-meta" id="meta-api-gateway">Pods: -- | CPU: --% | RSS: -- MB</div>
+          </div>
+          <div class="arrow">&#10140;</div>
+          <div class="node healthy" id="node-orders-svc">
+            <div class="node-title"><span class="dot" id="dot-orders-svc"></span> orders-svc</div>
+            <div class="node-meta" id="meta-orders-svc">Pods: -- | CPU: --% | RSS: -- MB</div>
+          </div>
+          <div class="arrow">&#10140;</div>
+          <div class="node healthy" id="node-payments-svc">
+            <div class="node-title"><span class="dot" id="dot-payments-svc"></span> payments-svc</div>
+            <div class="node-meta" id="meta-payments-svc">Pods: -- | CPU: --% | RSS: -- MB</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <div class="card">
+          <h2>Controlled Fault Injection Panel (Safe Sandbox)</h2>
+          <div class="controls">
+            <div>
+              <label for="faultSelect">Fault Scenario</label>
+              <select id="faultSelect">
+                <option value="http_500_storm">HTTP 500 Storm (90%)</option>
+                <option value="latency_spike">Latency Spike (+1800ms)</option>
+                <option value="dependency_blackhole">Dependency Blackhole (504)</option>
+                <option value="cpu_saturation">CPU Saturation</option>
+                <option value="memory_pressure">Memory Pressure (+128MB)</option>
+                <option value="pod_crash">Kill Real Pod (Crash)</option>
+              </select>
+            </div>
+            <div>
+              <label for="svcSelect">Target Microservice</label>
+              <select id="svcSelect">
+                <option value="payments-svc">payments-svc (leaf)</option>
+                <option value="orders-svc">orders-svc (mid-tier)</option>
+                <option value="api-gateway">api-gateway (edge)</option>
+              </select>
+            </div>
+            <div>
+              <label for="modeSelect">Remediation Mode</label>
+              <select id="modeSelect">
+                <option value="autonomous_rule">Autonomous (Rule-Based)</option>
+                <option value="autonomous_ai">Autonomous (AI-Guided)</option>
+                <option value="manual_baseline">Manual Baseline (Research)</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="injectBtn" class="btn-danger" onclick="triggerChaos()">Break Sandbox &amp; Watch Self-Heal</button>
+            <button id="manualBtn" class="btn-warn" style="display:none;" onclick="manualRemediate()">Manual Remediate Now</button>
+          </div>
+          <div id="actionNotice" class="notice"></div>
+        </div>
+
+        <div class="card">
+          <h2>Real-Time End-to-End Latency (ms) &amp; Fault Markers</h2>
+          <canvas id="latencyChart" width="560" height="155"></canvas>
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:6px;">
+            Green dots = HTTP 200 &nbsp;|&nbsp; Red vertical spikes = HTTP 5xx / timeout &nbsp;|&nbsp; Dashed line = 700ms anomaly threshold
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>Live Incident Timeline</span>
+            <span id="activeIdBadge" class="pill">Idle</span>
+          </h2>
+          <ul id="timelineList" class="timeline">
+            <li><div class="tl-head"><span>READY</span><span>t=0.0s</span></div>Waiting for fault injection experiment...</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Latest Automated Post-Mortem</span>
+            <span id="pmMeta" class="pill">--</span>
+          </h2>
+          <div class="pm-grid" id="pmBox">
+            <div class="pm-box"><strong>Summary</strong>Run an experiment above to generate an automated incident post-mortem with exact MTTD/MTTR telemetry.</div>
+            <div class="pm-box"><strong>Root Cause</strong>Telemetry-derived localization will appear here.</div>
+            <div class="pm-box"><strong>Remediation</strong>Self-healing execution record.</div>
+            <div class="pm-box"><strong>Prevention</strong>Actionable SRE hardening guidance.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-benchmarks" class="tab-panel">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>
+          <span>Mode Comparison (Rule-Based vs AI-Guided vs Manual Baseline)</span>
+          <span style="display:flex;gap:8px;">
+            <a class="btn-secondary" href="/api/benchmarks/export?format=csv">Download CSV</a>
+            <a class="btn-secondary" href="/api/benchmarks/export?format=json">Download JSON</a>
+          </span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mode</th>
+                <th>Runs</th>
+                <th>Mean MTTD (s)</th>
+                <th>Median MTTD (s)</th>
+                <th>Mean MTTR (s)</th>
+                <th>P95 MTTR (s)</th>
+                <th>Localization Accuracy</th>
+                <th>Recovery Rate</th>
+              </tr>
+            </thead>
+            <tbody id="modeTableBody">
+              <tr><td colspan="8" style="color:var(--muted);">Loading benchmark data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Recorded Experiments (Persistent SQLite Dataset)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Incident ID</th>
+                <th>Time (UTC)</th>
+                <th>Fault</th>
+                <th>Target</th>
+                <th>Localized</th>
+                <th>Mode / Engine</th>
+                <th>MTTD (s)</th>
+                <th>MTTR (s)</th>
+                <th>Peak Err</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="incidentTableBody">
+              <tr><td colspan="10" style="color:var(--muted);">No experiments recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let latestIncidentShownId = null;
+
+    function esc(val) {
+      if (val === null || val === undefined) return "";
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmt(val, suffix = "") {
+      if (val === null || val === undefined) return "--";
+      return `${val}${suffix}`;
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + name).classList.add("active");
+      if (name === "benchmarks") fetchBenchmarks();
+    }
+
+    function drawChart(series) {
+      const canvas = document.getElementById("latencyChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#1c2a46";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) {
+        const y = (h / 4) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      if (!series || series.length < 2) return;
+
+      const maxVal = Math.max(1000, ...series.map(s => s.duration_ms || 0)) * 1.1;
+      const padX = 12, padY = 14;
+      const plotW = w - padX * 2;
+      const plotH = h - padY * 2;
+      const yFor = v => padY + plotH - (Math.min(v, maxVal) / maxVal) * plotH;
+
+      // 700ms anomaly threshold
+      const threshY = yFor(700);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+      ctx.beginPath(); ctx.moveTo(padX, threshY); ctx.lineTo(w - padX, threshY); ctx.stroke();
+      ctx.restore();
+
+      // Error vertical markers
+      series.forEach((s, idx) => {
+        if (!s.ok) {
+          const x = padX + (idx / (series.length - 1)) * plotW;
+          ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
+          ctx.fillRect(x - 3, padY, 6, plotH);
+        }
+      });
+
+      // Line
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      series.forEach((s, idx) => {
+        const x = padX + (idx / (series.length - 1)) * plotW;
+        const y = yFor(s.duration_ms || 0);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Points
+      series.forEach((s, idx) => {
+        const x = padX + (idx / (series.length - 1)) * plotW;
+        const y = yFor(s.duration_ms || 0);
+        ctx.fillStyle = s.ok ? "#22c55e" : "#ef4444";
+        ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function renderIncident(inc) {
+      const tl = document.getElementById("timelineList");
+      const badge = document.getElementById("activeIdBadge");
+      if (!inc) return;
+      badge.textContent = `${inc.id} (${inc.status})`;
+      tl.innerHTML = (inc.timeline || []).map(ev => `
+        <li class="${esc(ev.stage)}">
+          <div class="tl-head"><span>${esc(ev.stage.replace(/_/g, " ").toUpperCase())}</span><span>t=${esc(ev.t_sec)}s</span></div>
+          <div>${esc(ev.detail)}</div>
+        </li>
+      `).join("");
+
+      if (inc.postmortem && inc.postmortem.summary) {
+        document.getElementById("pmMeta").textContent = `MTTD ${fmt(inc.mttd_seconds,"s")} | MTTR ${fmt(inc.mttr_seconds,"s")} | ${inc.engine_used}`;
+        document.getElementById("pmBox").innerHTML = `
+          <div class="pm-box"><strong>Summary</strong>${esc(inc.postmortem.summary)}</div>
+          <div class="pm-box"><strong>Root Cause (${inc.localization_correct ? "Verified" : "Check"})</strong>${esc(inc.postmortem.root_cause)}</div>
+          <div class="pm-box"><strong>Remediation</strong>${esc(inc.postmortem.remediation)}</div>
+          <div class="pm-box"><strong>Prevention</strong>${esc(inc.postmortem.prevention)}<div style="color:var(--muted);margin-top:4px;font-size:0.74rem;">${esc(inc.postmortem.ai_notes || "")}</div></div>
+        `;
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const resp = await fetch("/api/status");
+        const data = await resp.json();
+        document.getElementById("nsName").textContent = data.namespace;
+        document.getElementById("k8sBadge").textContent = data.k8s_connected ? "K8S: CONNECTED" : "K8S: HTTP MODE";
+        document.getElementById("llmBadge").textContent = data.llm_configured ? "RCA: AZURE OPENAI" : "RCA: DETERMINISTIC + HEURISTIC";
+
+        const err = data.probe_summary.error_rate_pct || 0;
+        const lat = data.probe_summary.avg_latency_ms || 0;
+        document.getElementById("kpiErr").textContent = `${err.toFixed(1)}%`;
+        document.getElementById("kpiErr").style.color = err > 5 ? "#ef4444" : "#22c55e";
+        document.getElementById("kpiLat").textContent = `${lat.toFixed(0)} ms`;
+        document.getElementById("kpiLat").style.color = lat > 700 ? "#f59e0b" : "#e2e8f0";
+
+        const latest = data.probe_summary.latest;
+        if (latest && latest.trace_id) {
+          document.getElementById("lastTrace").textContent = `Last Trace: ${latest.trace_id} (${latest.status_code})`;
+        }
+
+        ["api-gateway", "orders-svc", "payments-svc"].forEach(svc => {
+          const info = (data.services || {})[svc] || { ready_pods: 0, total_pods: 0, restarts: 0 };
+          const tel = (data.service_telemetry || {})[svc] || { cpu_rate: 0, rss_mb: 0 };
+          const nodeEl = document.getElementById("node-" + svc);
+          const dotEl = document.getElementById("dot-" + svc);
+          const isOriginFail = latest && !latest.ok && latest.origin_service === svc;
+          const isUnready = info.total_pods > 0 && info.ready_pods < info.total_pods;
+          nodeEl.className = "node " + (isOriginFail ? "failing" : (isUnready || err > 15 ? "degraded" : "healthy"));
+          dotEl.className = "dot " + (isOriginFail ? "err" : (isUnready || err > 15 ? "warn" : ""));
+          document.getElementById("meta-" + svc).textContent =
+            `Pods: ${info.ready_pods}/${info.total_pods} (restarts:${info.restarts}) | CPU: ${tel.cpu_rate}% | RSS: ${tel.rss_mb} MB`;
+        });
+
+        drawChart(data.series || []);
+
+        const inc = data.active_incident;
+        const badge = document.getElementById("statusBadge");
+        const injectBtn = document.getElementById("injectBtn");
+        const manualBtn = document.getElementById("manualBtn");
+
+        if (inc) {
+          badge.className = "badge busy";
+          badge.textContent = `INCIDENT: ${inc.status.toUpperCase()}`;
+          injectBtn.disabled = true;
+          manualBtn.style.display = inc.status === "awaiting_manual_remediation" ? "block" : "none";
+          renderIncident(inc);
+          latestIncidentShownId = inc.id;
+        } else {
+          badge.className = "badge live";
+          badge.textContent = err > 15 ? "DEGRADED" : "SYSTEM HEALTHY";
+          injectBtn.disabled = false;
+          manualBtn.style.display = "none";
+        }
+      } catch (e) {
+        console.error("Status poll failed:", e);
+      }
+    }
+
+    async function fetchBenchmarks() {
+      try {
+        const [sumResp, listResp] = await Promise.all([
+          fetch("/api/benchmarks/summary"),
+          fetch("/api/benchmarks/incidents?limit=50"),
+        ]);
+        const sum = await sumResp.json();
+        const listData = await listResp.json();
+        const incidents = listData.incidents || [];
+
+        document.getElementById("kpiRuns").textContent = sum.total_completed_runs || 0;
+        const autoMean = (sum.by_mode && sum.by_mode.autonomous_rule && sum.by_mode.autonomous_rule.mean_mttr_s) ?? sum.overall.mean_mttr_s;
+        document.getElementById("kpiMttr").textContent = fmt(autoMean, " s");
+        document.getElementById("kpiAcc").textContent = `Localization accuracy: ${fmt(sum.overall.localization_accuracy_pct, "%")}`;
+
+        // Render latest completed incident on live tab when idle
+        if (!document.getElementById("injectBtn").disabled && incidents.length > 0 && incidents[0].id !== latestIncidentShownId) {
+          renderIncident(incidents[0]);
+          latestIncidentShownId = incidents[0].id;
+        }
+
+        const modeBody = document.getElementById("modeTableBody");
+        const modes = ["autonomous_rule", "autonomous_ai", "manual_baseline"];
+        modeBody.innerHTML = modes.map(m => {
+          const row = (sum.by_mode || {})[m] || { runs: 0 };
+          return `
+            <tr>
+              <td><span class="pill">${esc(m)}</span></td>
+              <td>${esc(row.runs)}</td>
+              <td>${fmt(row.mean_mttd_s)}</td>
+              <td>${fmt(row.median_mttd_s)}</td>
+              <td>${fmt(row.mean_mttr_s)}</td>
+              <td>${fmt(row.p95_mttr_s)}</td>
+              <td>${fmt(row.localization_accuracy_pct, "%")}</td>
+              <td>${fmt(row.recovery_rate_pct, "%")}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const incBody = document.getElementById("incidentTableBody");
+        if (incidents.length === 0) {
+          incBody.innerHTML = `<tr><td colspan="10" style="color:var(--muted);">No experiments recorded yet. Run a live chaos test!</td></tr>`;
+        } else {
+          incBody.innerHTML = incidents.map(r => {
+            const locBadge = r.localization_correct === true
+              ? `<span class="pill ok">${esc(r.root_cause_detected)}</span>`
+              : (r.localization_correct === false ? `<span class="pill err">${esc(r.root_cause_detected)}</span>` : `--`);
+            const stClass = r.status.includes("recovered") ? "ok" : (r.status === "error" ? "err" : "warn");
+            return `
+              <tr>
+                <td><strong>${esc(r.id)}</strong></td>
+                <td>${esc((r.started_at || "").replace("T", " ").slice(0, 19))}</td>
+                <td>${esc(r.fault_type)}</td>
+                <td>${esc(r.target_service)}</td>
+                <td>${locBadge}</td>
+                <td>${esc(r.mode)} <span style="color:var(--muted);font-size:0.72rem;">(${esc(r.engine_used)})</span></td>
+                <td>${fmt(r.mttd_seconds)}</td>
+                <td>${fmt(r.mttr_seconds)}</td>
+                <td>${fmt(r.peak_error_rate, "%")}</td>
+                <td><span class="pill ${stClass}">${esc(r.status)}</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+      } catch (e) {
+        console.error("Benchmark fetch failed:", e);
+      }
+    }
+
+    async function triggerChaos() {
+      const notice = document.getElementById("actionNotice");
+      const payload = {
+        fault_type: document.getElementById("faultSelect").value,
+        target_service: document.getElementById("svcSelect").value,
+        mode: document.getElementById("modeSelect").value,
+      };
+      notice.textContent = "Dispatching chaos experiment to isolated sandbox...";
+      try {
+        const resp = await fetch("/api/chaos/trigger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          notice.textContent = data.detail || "Unable to trigger chaos experiment.";
+        } else {
+          notice.textContent = `Started ${data.id}: watching real-time telemetry and autonomous recovery...`;
+          fetchStatus();
+        }
+      } catch (e) {
+        notice.textContent = "Network error while triggering experiment.";
+      }
+    }
+
+    async function manualRemediate() {
+      await fetch("/api/chaos/manual-remediate", { method: "POST" });
+      document.getElementById("actionNotice").textContent = "Manual remediation command sent!";
+    }
+
+    fetchStatus();
+    fetchBenchmarks();
+    setInterval(fetchStatus, 1500);
+    setInterval(fetchBenchmarks, 5000);
+  </script>
+</body>
+</html>

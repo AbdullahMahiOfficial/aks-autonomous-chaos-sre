@@ -1,0 +1,96 @@
+defaultRules:
+  create: true
+
+prometheusOperator:
+  nodeSelector:
+    workload-tier: platform
+  tolerations:
+    - key: "workload-tier"
+      operator: "Equal"
+      value: "platform"
+      effect: "NoSchedule"
+  admissionWebhooks:
+    patch:
+      nodeSelector:
+        workload-tier: platform
+      tolerations:
+        - key: "workload-tier"
+          operator: "Equal"
+          value: "platform"
+          effect: "NoSchedule"
+
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    nodeSelector:
+      workload-tier: platform
+    tolerations:
+      - key: "workload-tier"
+        operator: "Equal"
+        value: "platform"
+        effect: "NoSchedule"
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: managed-csi
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector:
+      workload-tier: platform
+    tolerations:
+      - key: "workload-tier"
+        operator: "Equal"
+        value: "platform"
+        effect: "NoSchedule"
+
+grafana:
+  enabled: true
+  persistence:
+    enabled: true
+    storageClassName: managed-csi
+    size: 2Gi
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+      org_name: "Main Org."
+      org_role: "Viewer"
+      hide_version: true
+    users:
+      allow_sign_up: false
+      viewers_can_edit: false
+    security:
+      cookie_secure: true
+  nodeSelector:
+    workload-tier: platform
+  tolerations:
+    - key: "workload-tier"
+      operator: "Equal"
+      value: "platform"
+      effect: "NoSchedule"
+
+kube-state-metrics:
+  nodeSelector:
+    workload-tier: platform
+  tolerations:
+    - key: "workload-tier"
+      operator: "Equal"
+      value: "platform"
+      effect: "NoSchedule"
+
+prometheus-node-exporter:
+  tolerations:
+    - operator: "Exists"

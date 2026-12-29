@@ -1,0 +1,55 @@
+if ((Split-Path -Leaf (Get-Location)) -eq "terraform") { cd .. }
+pwd
+
+# 1. Undo local commit 601d95e WITHOUT deleting any local files
+git reset --mixed origin/main
+
+# 2. Inspect existing .gitignore header/encoding for diagnosis
+Get-Content ".gitignore" -TotalCount 10
+Format-Hex ".gitignore" | Select-Object -First 1
+
+# 3. Write a clean ASCII .gitignore (no BOM; hides only secrets, state, local files, and binaries)
+@'
+# Terraform local state, plans, secrets, and provider binaries
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+tfplan
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Local rendered Kubernetes manifests, domains, and secrets
+k8s/local/
+.env
+*.env
+secrets.env
+*.pem
+*.key
+kubeconfig
+*.kubeconfig
+
+# Python and IDE files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Compiled binaries
+*.exe
+'@ | Set-Content -Path ".gitignore" -Encoding ASCII
+
+# 4. Verify sensitive paths are ignored
+git check-ignore -v terraform/terraform.tfvars terraform/terraform.tfstate terraform/tfplan terraform/.terraform/ k8s/local/secrets.env k8s/local/grafana-ingress.local.yaml k8s/local/rendered/01-rbac.yaml

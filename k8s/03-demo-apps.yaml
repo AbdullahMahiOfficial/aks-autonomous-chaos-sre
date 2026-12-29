@@ -1,0 +1,317 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-svc
+  namespace: chaos-sandbox
+  labels:
+    app: payments-svc
+    tier: chaos-target
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: payments-svc
+  template:
+    metadata:
+      labels:
+        app: payments-svc
+        tier: chaos-target
+    spec:
+      nodeSelector:
+        workload-tier: chaos-sandbox
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: payments-svc
+                topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: payments-svc
+          image: ${ACR_LOGIN_SERVER}/demo-app:v1.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: SERVICE_NAME
+              value: "payments-svc"
+            - name: SERVICE_ROLE
+              value: "payments"
+            - name: DOWNSTREAM_URL
+              value: ""
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CHAOS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-auth-secret
+                  key: CHAOS_TOKEN
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "2000m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-svc
+  namespace: chaos-sandbox
+  labels:
+    app: payments-svc
+    tier: chaos-target
+spec:
+  selector:
+    app: payments-svc
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: payments-svc-pdb
+  namespace: chaos-sandbox
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: payments-svc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-svc
+  namespace: chaos-sandbox
+  labels:
+    app: orders-svc
+    tier: chaos-target
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders-svc
+  template:
+    metadata:
+      labels:
+        app: orders-svc
+        tier: chaos-target
+    spec:
+      nodeSelector:
+        workload-tier: chaos-sandbox
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: orders-svc
+                topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: orders-svc
+          image: ${ACR_LOGIN_SERVER}/demo-app:v1.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: SERVICE_NAME
+              value: "orders-svc"
+            - name: SERVICE_ROLE
+              value: "orders"
+            - name: DOWNSTREAM_URL
+              value: "http://payments-svc.chaos-sandbox.svc.cluster.local:8000"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CHAOS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-auth-secret
+                  key: CHAOS_TOKEN
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "2000m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-svc
+  namespace: chaos-sandbox
+  labels:
+    app: orders-svc
+    tier: chaos-target
+spec:
+  selector:
+    app: orders-svc
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders-svc-pdb
+  namespace: chaos-sandbox
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: orders-svc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: chaos-sandbox
+  labels:
+    app: api-gateway
+    tier: chaos-target
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+        tier: chaos-target
+    spec:
+      nodeSelector:
+        workload-tier: chaos-sandbox
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: api-gateway
+                topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: api-gateway
+          image: ${ACR_LOGIN_SERVER}/demo-app:v1.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: SERVICE_NAME
+              value: "api-gateway"
+            - name: SERVICE_ROLE
+              value: "gateway"
+            - name: DOWNSTREAM_URL
+              value: "http://orders-svc.chaos-sandbox.svc.cluster.local:8000"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CHAOS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-auth-secret
+                  key: CHAOS_TOKEN
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "2000m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: chaos-sandbox
+  labels:
+    app: api-gateway
+    tier: chaos-target
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-gateway-pdb
+  namespace: chaos-sandbox
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: api-gateway
